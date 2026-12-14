@@ -65,3 +65,4 @@ def hamming_distance(sequence_a: str, sequence_b: str) -> int:
         base_a != base_b
         for base_a, base_b in zip(normalized_a, normalized_b)
     )
+    

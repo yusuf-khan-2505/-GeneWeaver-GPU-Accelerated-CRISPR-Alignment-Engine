@@ -94,6 +94,84 @@ class TestHammingDistance(unittest.TestCase):
         with self.assertRaises(ValueError):
             hamming_distance("ACGT", "ACGX")
 
+    
+def find_approximate_matches(
+    sequence: str,
+    pattern: str,
+    max_mismatches: int
+) -> list[tuple[int, int]]:
+    """Find pattern occurrences within the allowed mismatch limit."""
+
+    if isinstance(max_mismatches, bool) or not isinstance(max_mismatches, int):
+        raise TypeError("Maximum mismatches must be an integer.")
+
+    if max_mismatches < 0:
+        raise ValueError("Maximum mismatches cannot be negative.")
+
+    normalized_sequence = normalize_dna_sequence(sequence)
+    normalized_pattern = normalize_dna_sequence(pattern)
+
+    if len(normalized_pattern) > len(normalized_sequence):
+        return []
+
+    matches = []
+
+    for start in range(
+        len(normalized_sequence) - len(normalized_pattern) + 1
+    ):
+        window = normalized_sequence[start:start + len(normalized_pattern)]
+
+        mismatches = sum(
+            base_a != base_b
+            for base_a, base_b in zip(window, normalized_pattern)
+        )
+
+        if mismatches <= max_mismatches:
+            matches.append((start, mismatches))
+
+    return matches
+
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFindApproximateMatches(unittest.TestCase):
+    def test_finds_exact_match(self):
+        self.assertEqual(
+            find_approximate_matches("ATGCCGTA", "GCCG", 0),
+            [(2, 0)],
+        )
+
+    def test_finds_match_with_one_mismatch(self):
+        self.assertEqual(
+            find_approximate_matches("ATGCCGTA", "GTCG", 1),
+            [(2, 1)],
+        )
+
+    def test_finds_multiple_matches(self):
+        self.assertEqual(
+            find_approximate_matches("AAAAA", "AAA", 0),
+            [(0, 0), (1, 0), (2, 0)],
+        )
+
+    def test_returns_empty_when_no_match(self):
+        self.assertEqual(
+            find_approximate_matches("AAAA", "CCCC", 1),
+            [],
+        )
+
+    def test_pattern_longer_than_sequence(self):
+        self.assertEqual(
+            find_approximate_matches("AT", "ATGC", 1),
+            [],
+        )
+
+    def test_rejects_negative_mismatch_limit(self):
+        with self.assertRaises(ValueError):
+            find_approximate_matches("ATGC", "ATGC", -1)
+
+    def test_rejects_non_integer_mismatch_limit(self):
+        with self.assertRaises(TypeError):
+            find_approximate_matches("ATGC", "ATGC", 1.5)
+
